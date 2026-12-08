@@ -14,7 +14,7 @@ resources:
   - repository: eng
     type: git
     name: engineering
-    ref: refs/tags/release
+    ref: refs/heads/dacastr/cli-staging-cdn
 
 variables:
 - template: /ci/variables/cfs.yml@eng
@@ -64,6 +64,7 @@ extends:
         parameters:
           sign: true
           includeNpmPackage: true
+          publishToStagingCdn: true
 
     - stage: Publish
       dependsOn: Release
