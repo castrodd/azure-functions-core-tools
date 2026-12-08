@@ -36,9 +36,6 @@ jobs:
     - group: functions-release-secure-resources
 
   templateContext:
-    ${{ if eq(parameters.publishToStagingCdn, true) }}:
-      type: releaseJob
-      isProduction: false
     inputs:
     # TODO: fetch pdb's in a separate stage and upload to symbol server
     # IMPORTANT: DownloadArtifacts itemPattern behaves differently than normal file matching.
