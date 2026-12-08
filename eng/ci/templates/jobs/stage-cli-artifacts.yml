@@ -8,6 +8,9 @@ parameters:
 - name: includeNpmPackage
   type: boolean
   default: false
+- name: publishToStagingCdn
+  type: boolean
+  default: false
 - name: runtimes
   type: object
   default:
@@ -25,10 +28,17 @@ jobs:
     dependsOn: ${{ parameters.dependsOn }}
 
   variables:
-    drop_path: $(Pipeline.Workspace)/drop
-    release_path: $(Build.ArtifactStagingDirectory)/release
+  - name: drop_path
+    value: $(Pipeline.Workspace)/drop
+  - name: release_path
+    value: $(Build.ArtifactStagingDirectory)/release
+  - ${{ if eq(parameters.publishToStagingCdn, true) }}:
+    - group: functions-release-secure-resources
 
   templateContext:
+    ${{ if eq(parameters.publishToStagingCdn, true) }}:
+      type: releaseJob
+      isProduction: false
     inputs:
     # TODO: fetch pdb's in a separate stage and upload to symbol server
     # IMPORTANT: DownloadArtifacts itemPattern behaves differently than normal file matching.
@@ -156,3 +166,20 @@ jobs:
             [PSCustomObject]@{ File = $archive.Name; 'Size (MB)' = '{0:N2}' -f ($archive.Length / 1MB) } |
               Format-Table -AutoSize | Out-String | Write-Host
           displayName: 'Archive ${{ runtime }}'
+
+    - ${{ if eq(parameters.publishToStagingCdn, true) }}:
+      - template: /ci/internal/publish-cli-cdn-steps.yml@eng
+        parameters:
+          artifactPath: $(release_path)
+          version: $(Build.BuildNumber)
+          cdnEnvironment: staging
+          npmPackageNames: []
+          expectedFiles:
+          - func-linux-arm64.tar.gz
+          - func-linux-x64.tar.gz
+          - func-osx-arm64.tar.gz
+          - func-osx-x64.tar.gz
+          - func-win-arm64.zip
+          - func-win-x64.zip
+          - install.ps1
+          - install.sh
