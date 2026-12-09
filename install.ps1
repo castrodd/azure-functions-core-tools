@@ -31,6 +31,10 @@
 .PARAMETER KeepArchive
     Keep the downloaded archive and temp directory after install.
 
+.PARAMETER Staging
+    Install from the staging CDN instead of the production CDN. Intended for
+    validating releases before they are published to production.
+
 .PARAMETER Help
     Show help text.
 #>
@@ -44,6 +48,7 @@ param(
     [switch] $Force,
     [switch] $SkipPath,
     [switch] $KeepArchive,
+    [switch] $Staging,
     [switch] $Help
 )
 
@@ -55,7 +60,9 @@ $Script:UserAgent = 'func-cli-install.ps1/1.0'
 $Script:ArchiveDownloadTimeoutSec = 600
 $Script:HeadRequestTimeoutSec = 60
 $Script:DefaultInstallDir = Join-Path $HOME '.azure-functions'
-$Script:DownloadBaseUrl = 'https://cdn.functions.azure.com'
+$Script:ProductionDownloadBaseUrl = 'https://cdn.functions.azure.com'
+$Script:StagingDownloadBaseUrl = 'https://cdn-staging.functions.azure.com'
+$Script:DownloadBaseUrl = if ($Staging) { $Script:StagingDownloadBaseUrl } else { $Script:ProductionDownloadBaseUrl }
 $Script:VersionManifestUrl = "$Script:DownloadBaseUrl/public/cli/v5/version.json"
 $Script:InstallationMetadataFile = 'func.installation.json'
 $Script:InstallationMetadataJson = '{"schemaVersion":1,"updatePolicy":"in-place"}'
@@ -163,6 +170,7 @@ PARAMETERS:
     -Force                      Overwrite an existing installation
     -SkipPath                   Do not update PATH or shell profile
     -KeepArchive                Keep the downloaded archive after install
+    -Staging                    Install from the staging CDN instead of production
     -WhatIf                     Show what would happen without making changes (built-in)
     -Help                       Show this help message
 
@@ -174,6 +182,7 @@ EXAMPLES:
     irm https://aka.ms/func-cli/install.ps1 | iex
     iex "& { `$(irm https://aka.ms/func-cli/install.ps1) } -Prerelease"
     iex "& { `$(irm https://aka.ms/func-cli/install.ps1) } -InstallPath C:\tools\func"
+    iex "& { `$(irm https://aka.ms/func-cli/install.ps1) } -Staging -Version 5.0.0"
     iex "& { `$(irm https://aka.ms/func-cli/install.ps1) } -Help"
 "@
     Exit-Script 0
@@ -181,6 +190,10 @@ EXAMPLES:
 }
 
 if (-not $InstallPath) { $InstallPath = $Script:DefaultInstallDir }
+
+if ($Staging) {
+    Write-Message "Using staging CDN: $Script:DownloadBaseUrl" -Level Warning
+}
 
 # --- HTTP helpers ---
 
